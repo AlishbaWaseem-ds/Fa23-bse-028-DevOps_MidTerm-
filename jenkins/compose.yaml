@@ -1,0 +1,49 @@
+# Jenkins controller and agent (from Assignment 3, now able to run Docker)
+name: ${REG}-jenkins
+
+services:
+  controller:
+    image: jenkins/jenkins:lts-jdk21
+    container_name: ${REG}-jenkins-controller
+    ports:
+      - "8090:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+    networks: [jenkins-net]
+    cpus: 1.5
+    mem_limit: 2g
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    container_name: ${REG}-jenkins-agent
+    depends_on: [controller]
+    init: true
+    environment:
+      JENKINS_URL: http://${REG}-jenkins-controller:8080
+      JENKINS_AGENT_NAME: ${REG}-linux
+      JENKINS_SECRET: ${AGENT_SECRET:-}
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+      JENKINS_WEB_SOCKET: "true"
+    volumes:
+      - agent-workspace:/home/jenkins/agent
+      # Lets the agent use the computer's Docker engine
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-0}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [jenkins-net]
+    cpus: 1.0
+    mem_limit: 1g
+
+volumes:
+  jenkins-home:
+    name: ${REG}-jenkins-home
+  agent-workspace:
+    name: ${REG}-agent-workspace
+
+networks:
+  jenkins-net:
+    name: ${REG}-jenkins-network

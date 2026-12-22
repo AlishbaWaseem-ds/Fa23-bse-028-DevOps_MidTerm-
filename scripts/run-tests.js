@@ -15,12 +15,12 @@ async function main() {
   const stream = run({ files, concurrency: false });
 
   stream.on('test:pass', (e) => {
-    if (e.nesting === 0 || true) {
-      tests.push({ name: e.name, result: 'passed', failureMessage: null });
-    }
+    if (e.details && e.details.type === 'suite') return; // count tests, not the group around them
+    tests.push({ name: e.name, result: 'passed', failureMessage: null });
   });
 
   stream.on('test:fail', (e) => {
+    if (e.details && e.details.type === 'suite') return;
     const err = e.details && e.details.error;
     tests.push({
       name: e.name,
@@ -57,7 +57,7 @@ async function main() {
   };
 
   // Save report locally as test-report.json
-  fs.writeFileSync('test-report.json', JSON.stringify(report, null, 2));
+  fs.writeFileSync(env.REPORT_FILE || 'test-report.json', JSON.stringify(report, null, 2));
   console.log(
     `\nTests: ${passed}/${tests.length} passed -> ${report.summary.status.toUpperCase()}`
   );
@@ -67,7 +67,7 @@ async function main() {
     try {
       const headers = {
         'Content-Type': 'application/json',
-        'bypass-tunnel-reminder': 'true', // Bypasses localtunnel's splash screen check[cite: 3]
+        'bypass-tunnel-reminder': 'true', // Bypasses localtunnel's splash screen check
       };
       if (env.RECEIVER_TOKEN) {
         headers['X-Report-Token'] = env.RECEIVER_TOKEN;

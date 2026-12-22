@@ -1,0 +1,31 @@
+name: assignment-portal
+
+services:
+  portal:
+    build: .
+    image: assignment-portal:${IMAGE_TAG:-latest}
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+    volumes:
+      - portal-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # Runs only when asked for: docker compose run --rm test
+  test:
+    image: assignment-portal:${IMAGE_TAG:-latest}
+    pull_policy: never
+    profiles: ["test"]
+    command: ["npm", "run", "test:junit"]
+
+volumes:
+  portal-data:
+    name: assignment-portal-data

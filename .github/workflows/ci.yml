@@ -25,7 +25,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-report
-          path: report.json
+          path: test-report.json
 
   email:
     # Bonus: email the report after both passing and failing runs
@@ -38,8 +38,8 @@ jobs:
           name: test-report
       - name: Build email summary
         run: |
-          echo "RESULT=$(jq -r .summary.status report.json)" >> $GITHUB_ENV
-          jq -r '"Commit: \(.commitSha)\nResult: \(.summary.status)\nTotal: \(.summary.total)  Passed: \(.summary.passed)  Failed: \(.summary.failed)\n\n" + (.tests | map("- [\(.result)] \(.name) \(.failureMessage // "")") | join("\n"))' report.json > summary.txt
+          echo "RESULT=$(jq -r .summary.status test-report.json)" >> $GITHUB_ENV
+          jq -r '"Commit: \(.commitSha)\nResult: \(.summary.status)\nTotal: \(.summary.total)  Passed: \(.summary.passed)  Failed: \(.summary.failed)\n\n" + (.tests | map("- [\(.result)] \(.name) \(.failureMessage // "")") | join("\n"))' test-report.json > summary.txt
       - uses: dawidd6/action-send-mail@v3
         with:
           server_address: ${{ secrets.SMTP_SERVER }}
@@ -51,7 +51,7 @@ jobs:
           to: ${{ vars.EMAIL_TO }}
           from: CI Reports <${{ secrets.SMTP_USERNAME }}>
           body: file://summary.txt
-          attachments: report.json
+          attachments: test-report.json
 
   deploy:
     # Bonus: publish static frontend to GitHub Pages only if tests passed, on main

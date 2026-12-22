@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node scripts/run-tests.js",
+    "test:junit": "mkdir -p /tmp/reports && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=/tmp/reports/junit.xml tests/*.test.js",
     "receiver": "node receiver/receiver.js"
   },
   "engines": { "node": ">=20" },

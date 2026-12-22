@@ -7,7 +7,10 @@ const { validateSubmission } = require('./public/validation');
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 
-function createServer(dataFile = path.join(__dirname, 'data', 'submissions.json')) {
+// The data directory comes from DATA_DIR; tests pass their own temporary file instead.
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+
+function createServer(dataFile = path.join(DATA_DIR, 'submissions.json')) {
   const store = new Store(dataFile);
 
   const json = (res, code, body) => {
@@ -18,27 +21,10 @@ function createServer(dataFile = path.join(__dirname, 'data', 'submissions.json'
   return http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
 
-    // Handle CI Test Report Receiver Endpoint
-    if (url.pathname === '/report' && req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'text/plain' });
-      return res.end('POST reports to /report');
-    }
-
-    if (url.pathname === '/report' && req.method === 'POST') {
-      let body = '';
-      req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
-      req.on('end', () => {
-        try {
-          const reportData = JSON.parse(body || '{}');
-          // Automatically save incoming report payload as test-report.json locally
-          fs.writeFileSync('test-report.json', JSON.stringify(reportData, null, 2));
-          console.log(`[Received] Test report saved locally. Status: ${reportData.summary.status.toUpperCase()}`);
-          return json(res, 200, { message: 'Report received and saved.' });
-        } catch (e) {
-          return json(res, 400, { error: 'Invalid JSON payload.' });
-        }
-      });
-      return;
+    // Used by the Compose healthcheck and the pipeline's Health Check stage
+    if (url.pathname === '/health' && req.method === 'GET') {
+      try { store.all(); return json(res, 200, { status: 'ok' }); }
+      catch (e) { return json(res, 500, { status: 'error' }); }
     }
 
     if (url.pathname === '/api/submissions' && req.method === 'GET') {
@@ -74,5 +60,8 @@ module.exports = { createServer };
 
 if (require.main === module) {
   const port = process.env.PORT || 3000;
-  createServer().listen(port, () => console.log(`Portal running at http://localhost:${port}`));
-} 
+  const server = createServer().listen(port, '0.0.0.0', () =>
+    console.log(`Portal listening on 0.0.0.0:${port}, data in ${DATA_DIR}`));
+  // Stop promptly on "docker stop" / "docker compose down"
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close(() => process.exit(0)));
+}
