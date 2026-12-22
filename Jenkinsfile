@@ -14,7 +14,7 @@ pipeline {
         DOCKER_TEST = "portal-test-docker-${env.BUILD_NUMBER}"
         COMPOSE_TEST = "portal-test-compose-${env.BUILD_NUMBER}"
         // Bonus: set to 'true' after adding the 'dockerhub' credential in Jenkins
-        PUSH_IMAGE  = 'false'
+        PUSH_IMAGE  = 'true'
     }
 
     stages {
@@ -55,20 +55,27 @@ pipeline {
             }
         }
         stage('Push to Docker Hub') {
-            when { environment name: 'PUSH_IMAGE', value: 'true' }
-            steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub',
-                        usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
-                    sh '''
-                        export DOCKER_CONFIG="$(mktemp -d)"
-                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
-                        docker tag $IMAGE:$IMAGE_TAG "$DH_USER/$IMAGE:$GIT_COMMIT"
-                        docker push "$DH_USER/$IMAGE:$GIT_COMMIT"
-                    '''
-                }
-            }
+    when {
+        environment name: 'PUSH_IMAGE', value: 'true'
+    }
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub',
+            usernameVariable: 'DH_USER',
+            passwordVariable: 'DH_TOKEN'
+        )]) {
+            sh '''
+                export DOCKER_CONFIG="$(mktemp -d)"
+                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+
+                docker tag "$IMAGE:$IMAGE_TAG" "$DH_USER/$IMAGE:$GIT_COMMIT"
+                docker push "$DH_USER/$IMAGE:$GIT_COMMIT"
+            '''
         }
+    }
+}
         stage('Health Check') {
             steps {
                 sh '''
