@@ -87,3 +87,4 @@ Repo **Settings → Pages → Source: GitHub Actions**. The `deploy` job runs on
 
 ## Bonus: Email report
 Set Actions **Secrets**: `SMTP_SERVER` (e.g. smtp.gmail.com), `SMTP_USERNAME`, `SMTP_PASSWORD` (app password). Set Actions **Variable** `EMAIL_TO` to the recipient. The email job runs after passing and failing tests, with commit SHA, result, counts, per-test results and `report.json` attached.
+Lab Final webhook demonstration - passing change.
