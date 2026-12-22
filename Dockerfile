@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM docker.io/library/node:20-bookworm-slim
 
 WORKDIR /app
 # /app is read-only for the node user, so the JSON test report goes to /tmp
